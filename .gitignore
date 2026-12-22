@@ -36,3 +36,9 @@
 /03-Projects/StudentResultManagement/nbproject/
 /05-Self-learning/UserFactory/target/
 /05-Self-learning/ExerciseTwo/target/
+
+# macOS
+.DS_Store
+
+# Maven build output
+**/target/
