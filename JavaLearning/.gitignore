@@ -1,0 +1,11 @@
+# macOS
+.DS_Store
+
+# Maven
+**/target/
+
+# NetBeans
+**/nbproject/private/
+
+# Java compiled files
+*.class
