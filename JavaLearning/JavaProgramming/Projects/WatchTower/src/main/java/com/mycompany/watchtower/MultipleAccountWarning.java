@@ -13,15 +13,41 @@ import java.util.ArrayList;
 
 public class MultipleAccountWarning extends Warning {
     
+    private IPaddress ipAddress;
+    private int differentUsernames;
+    
+    MultipleAccountWarning(IPaddress ipAddress, int differentUsernames) {
+        this.ipAddress = ipAddress;
+        this.differentUsernames = differentUsernames;
+    }
+
+    public IPaddress getIpAddress() {
+        return ipAddress;
+    }
+
+    public void setIpAddress(IPaddress ipAddress) {
+        this.ipAddress = ipAddress;
+    }
+
+    public int getDifferentUsernames() {
+        return differentUsernames;
+    }
+
+    public void setDifferentUsernames(int differentUsernames) {
+        this.differentUsernames = differentUsernames;
+    }
+    
+    
+    
+    
     @Override
-    public int inspectData(ArrayList <Log> data) {
+
+    public String getInformation() {
         
-        Set<String> ips = new HashSet<>();
-        
-        for (Log log: data) {
-            ips.add(log.user);
-            
-        }
-        return ips.size();
+        return String.format("MULTIPLE ACCOUNT TARGETING DETECTED\n" +
+                            "IP: %s\n" +
+                            "Different usernames targeted: %d\n" +
+                            "Severity: HIGH", this.getIpAddress().getIP(), this.getDifferentUsernames());
+
     }
 }

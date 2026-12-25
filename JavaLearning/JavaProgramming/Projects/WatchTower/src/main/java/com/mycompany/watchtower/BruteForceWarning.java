@@ -11,27 +11,41 @@ package com.mycompany.watchtower;
 import java.util.ArrayList;
 public class BruteForceWarning extends Warning {
     
+    private IPaddress ipAddress;
+    private int failedAttempts;
+    
+    
+    BruteForceWarning(IPaddress ipAddress, int failedAttempts) {
+        this.ipAddress = ipAddress;
+        this.failedAttempts = failedAttempts;
+    }
+
+    public IPaddress getIpAddress() {
+        return ipAddress;
+    }
+
+    public void setIpAddress(IPaddress ipAddress) {
+        this.ipAddress = ipAddress;
+    }
+
+    public int getFailedAttempts() {
+        return failedAttempts;
+    }
+
+    public void setFailedAttempts(int failedAttempts) {
+        this.failedAttempts = failedAttempts;
+    }
+    
+    
+    
     @Override
-    public int inspectData(ArrayList <Log> data) {
+
+    public String getInformation() {
         
-        int highest = 0;
-        int failAttempt = 0;
-        
-        for (Log log: data) {
-            
-            if (!log.success) {
-                failAttempt ++;
-                
-                if (failAttempt > highest) {
-                    highest = failAttempt;
-                }
-                
-            } else {
-                failAttempt = 0;
-            }
-             
-            
-        }
-        return highest;
+        return String.format("BRUTE FORCE DETECTED\n" +
+                            "IP: %s\n" +
+                            "Failed attempts: %d\n" +
+                            "Severity: HIGH", this.getIpAddress().getIP(), this.getFailedAttempts());
+
     }
 }

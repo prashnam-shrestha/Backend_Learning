@@ -11,6 +11,6 @@ package com.mycompany.watchtower;
 import java.util.ArrayList;
 public abstract class Warning {
     
-    public abstract int inspectData(ArrayList <Log> data);
+    public abstract String getInformation();
     
 }

@@ -12,18 +12,53 @@ import java.time.*;
 
 public class Log {
     
-    LocalTime time;
-    String IP;
-    String user;
-    boolean success;
     
-    Log(LocalTime time, String IP, String user, boolean success) {
+    private String time;
+    private String IP;
+    private String user;
+    private boolean success;
+    
+    Log(String time, String IP, String user, boolean success) {
         this.time = time;
         this.IP = IP;
         this.user = user;
         this.success = success;
                 
     }
+
+    public String getTime() {
+        return time;
+    }
+
+    public void setTime(String time) {
+        this.time = time;
+    }
+
+    public String getIP() {
+        return IP;
+    }
+
+    public void setIP(String IP) {
+        this.IP = IP;
+    }
+
+    public String getUser() {
+        return user;
+    }
+
+    public void setUser(String user) {
+        this.user = user;
+    }
+
+    public boolean isSuccess() {
+        return success;
+    }
+
+    public void setSuccess(boolean success) {
+        this.success = success;
+    }
+    
+    
     
     public String toString() {
         String status;

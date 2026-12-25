@@ -14,24 +14,42 @@ import java.util.Set;
  */
 public class SuspiciousSuccessWarning extends Warning {
     
-    @Override
-    public int inspectData(ArrayList <Log> data) {
-        
-        int highest = 0;
-        int failedAttempt = 0;
-        
-        for (Log log: data) {
-            if (log.success) {
-                if (failedAttempt > highest) {
-                    highest = failedAttempt;
-                }
-                failedAttempt = 0;
-            }
-            else {
-                failedAttempt++;
-            }
-            
-        }
-        return highest >= 5 ? highest : 0;
+    private IPaddress ipAddress;
+    private int failedAttempts;
+    
+    SuspiciousSuccessWarning(IPaddress ipAddress, int failedAttempts) {
+        this.ipAddress = ipAddress;
+        this.failedAttempts = failedAttempts;
     }
+
+    public IPaddress getIpAddress() {
+        return ipAddress;
+    }
+
+    public void setIpAddress(IPaddress ipAddress) {
+        this.ipAddress = ipAddress;
+    }
+
+    public int getFailedAttempts() {
+        return failedAttempts;
+    }
+
+    public void setFailedAttempts(int failedAttempts) {
+        this.failedAttempts = failedAttempts;
+    }
+    
+    
+    
+    @Override
+
+    public String getInformation() {
+        
+        return String.format("SUSPICIOUS SUCCESSFUL LOGIN\n" +
+                            "IP: %s\n" +
+                            "Failed attempts before success: %d\n"
+                            , this.getIpAddress().getIP(), this.getFailedAttempts());
+
+    }
+        
+    
 }
