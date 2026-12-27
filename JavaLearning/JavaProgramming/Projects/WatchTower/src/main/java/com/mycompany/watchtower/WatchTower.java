@@ -8,6 +8,8 @@ package com.mycompany.watchtower;
  *
  * @author prashnamshrestha
  */
+import java.time.*;
+import java.time.format.*;
 import java.io.*;
 import java.util.*;
 
@@ -17,47 +19,36 @@ public class WatchTower {
     
     public static void main(String[] args) { 
         ArrayList<Log> logs = new ArrayList<>();
-       
+       ///Users/prashnamshrestha/Downloads/watchtower_test_cases.txt
         
-        String filePath = "/Users/prashnamshrestha/Downloads/watchtower_test_cases.txt";
+        String filePath = input.getValidString("FilePath: "); // command line pass
+        if (filePath == null) {
+            System.out.println("Sorry cannot open a file");
+            return;
+        }
         char seperatedBy = input.getValidChar("Seperated by?: ");
         
-        boolean empty = loadLogs(filePath, logs, seperatedBy);
+
+        
+        LoadLogReturn feedback = loadLogs(filePath, logs, seperatedBy);
+        
+        if (feedback == LoadLogReturn.NOT_FOUND) {
+            return;
+        }
+        if (feedback == LoadLogReturn.FINALERROR) {
+            return;
+        }
+        
 
         logs.sort(Comparator.comparing(Log::getTime)); // Sort the data by date;
 
         HashMap<String, IPaddress> data = parseData(logs);  // Parse data
         
-        InspectTaskBrute task1;
-        InspectTaskMultiple task2;
-        InspectTaskSuspecious task3;
-        Thread thread1;
-        Thread thread2;
-        Thread thread3;
         
         for (IPaddress ipAddress: data.values()) { // Inspect data
-
-            task1 = new InspectTaskBrute(ipAddress);
-            task2 = new InspectTaskMultiple(ipAddress);
-            task3 = new InspectTaskSuspecious(ipAddress);
-            
-            thread1 = new Thread(task1);
-            thread2 = new Thread(task2);
-            thread3 = new Thread(task3);
-            
-            thread1.start();
-            thread2.start();
-            thread3.start();
-               
-            try {
-                thread1.join();
-                thread2.join();
-                thread3.join();
-            }
-            catch (InterruptedException e) {
-                System.out.println("Thread interupted");
-                return;
-            }
+            inspectDataBrute(ipAddress);
+            inspectDataMultiple(ipAddress);
+            inspectDataSuspicious(ipAddress);
         }
         
         
@@ -70,77 +61,90 @@ public class WatchTower {
         
     }
     
-    static boolean loadLogs(String filePath, ArrayList<Log> logs, char seperatedBy) {
+
+    static LoadLogReturn loadLogs(String filePath, ArrayList<Log> logs, char seperatedBy) {
+
+        LogParser logParser = new LogParser();
 
         boolean added = false;
+
+        // Track the number of lines read and accepted.
+        int linesRead = 0;
+        int linesAccepted = 0;
+
+        // Store rejected line numbers and their rejection reasons.
+        HashMap<Integer, String> linesRejected = new HashMap<>();
+
         try (BufferedReader reader = new BufferedReader(new FileReader(filePath))) {
-            
+
             String line = reader.readLine();
+
             while (line != null) {
-                
-                int size = line.length();
-                int left = 0;
-                int count = 0;
-                String dateTime = null;
-                String IP = null;
-                String user = null;
-                boolean success = false;
 
-                for (int i = 0; i < size; i++) {
+                // Count every line, including blank lines.
+                linesRead++;
 
-                    String value = null;
-
-                    if (line.charAt(i) == seperatedBy ) {
-                        value = line.substring(left,i).toLowerCase().trim();
-                        left = i + 1;
-                    }
-
-                    if (value != null) {
-                        switch(count) {
-                            case 0 -> dateTime = value;
-                            case 1 -> IP = value;
-                            case 2 -> user = value;
-                        }
-                        count ++;
-
-                    } 
-                }
-                
-                // Extract the last value (SUCCESS / FAILED)
-                String value = line.substring(left).toLowerCase().trim();
-
-                if (value.equals("success")) {
-                    success = true;
-                } else if (value.equals("failed")) {
-                    success = false;
-                } else {
-                    // Invalid record
+                // Ignore blank lines.
+                if (line.isBlank()) {
                     line = reader.readLine();
                     continue;
                 }
-                
-                if (!(dateTime == null || IP == null || user == null)) {
-                    logs.add(new Log(dateTime, IP, user, success));
-                    added = true;
+
+                Log log = null;
+
+                // Attempt to parse the current line.
+                try {
+                    log = logParser.parse(line, seperatedBy);
+                }
+                catch (MalformedLogException e) {
+
+                    // Record the line number and reason if parsing fails.
+                    linesRejected.put(linesRead, e.getMessage());
                 }
 
+                // Add successfully parsed logs to the collection.
+                if (log != null) {
+                    added = true;
+                    logs.add(log);
+                    linesAccepted++;
+                }
+
+                // Move to the next line.
                 line = reader.readLine();
             }
-            
         }
         catch (FileNotFoundException e) {
             System.out.println("File not found!");
+            return LoadLogReturn.NOT_FOUND;
         }
         catch (IOException e) {
             System.out.println("Something went wrong!");
+            return LoadLogReturn.FINALERROR;
         }
+
+        // Display the loading summary and rejected lines.
+        displayLoadLogsReport(linesRead, linesAccepted, linesRejected);
+
+        // Return the appropriate loading result.
         if (added) {
-            return true;
-        } 
-        else {
-            return false;
+            return LoadLogReturn.OK;
         }
+        else {
+            return LoadLogReturn.EMPTY;
+        }
+    }
+
+     
+    static void displayLoadLogsReport(int linesRead, int accepted, HashMap<Integer ,String> linesRejected) {
         
+        int size = linesRejected.size();
+        System.out.printf("%d Read, %d Accepted, %d Rejected\n", linesRead, accepted, size);
+        System.out.println("Rejected lines: ");
+        
+        for (Integer i: linesRejected.keySet()) {
+             System.out.printf("Line %d: %s\n", i, linesRejected.get(i));
+        }
+       
     }
     
     // AI MADE IT LOOK PRETTY {............
@@ -214,4 +218,73 @@ public class WatchTower {
         return ipAddress;
     }
     
+    
+   static boolean inspectDataSuspicious(IPaddress ipAddress) {
+        
+        int highest = 0;
+        int failedAttempt = 0;
+        
+        for (Log log: ipAddress.getIpAddressLogs()) {
+            if (log.isSuccess()) {
+                if (failedAttempt > highest) {
+                    highest = failedAttempt;
+                }
+                failedAttempt = 0;
+            }
+            else {
+                failedAttempt++;
+            }
+            
+        }
+        if (highest >= 5) {
+            ipAddress.getWarnings().add(new SuspiciousSuccessWarning(ipAddress, highest));
+            return true;
+        }
+        return false;
+    }
+    
+   
+  static boolean inspectDataMultiple(IPaddress ipAddress) {
+        
+        Set<String> usernames = new HashSet<>();
+        
+        for (Log log: ipAddress.getIpAddressLogs()) {
+            if (!log.isSuccess()) {
+              usernames.add(log.getUser());  
+            }  
+        }
+        if (usernames.size() >= 3) {
+            ipAddress.getWarnings().add(new MultipleAccountWarning(ipAddress, usernames.size()));
+            return true;
+        }
+        return false;
+    
+
+    
+    }
+  
+   static boolean inspectDataBrute(IPaddress ipAddress) {
+        
+        int failAttempt = 0;
+        
+        for (Log log: ipAddress.getIpAddressLogs()) {
+            
+            if (!log.isSuccess()) {
+                failAttempt ++;
+                
+            }
+             
+            
+        }
+        if (failAttempt >= 5){
+            ipAddress.getWarnings().add(new BruteForceWarning(ipAddress, failAttempt));
+            
+            return true;
+        }
+        return false;
+    }
+   
+
+    
+  
 }

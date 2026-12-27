@@ -13,12 +13,12 @@ import java.time.*;
 public class Log {
     
     
-    private String time;
+    private LocalDateTime time;
     private String IP;
     private String user;
     private boolean success;
     
-    Log(String time, String IP, String user, boolean success) {
+    Log(LocalDateTime time, String IP, String user, boolean success) {
         this.time = time;
         this.IP = IP;
         this.user = user;
@@ -26,11 +26,11 @@ public class Log {
                 
     }
 
-    public String getTime() {
+    public LocalDateTime getTime() {
         return time;
     }
 
-    public void setTime(String time) {
+    public void setTime(LocalDateTime time) {
         this.time = time;
     }
 
