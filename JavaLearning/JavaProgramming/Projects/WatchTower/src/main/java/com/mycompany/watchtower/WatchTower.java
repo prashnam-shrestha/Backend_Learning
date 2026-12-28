@@ -18,8 +18,10 @@ public class WatchTower {
     public static GetValidInput input = new GetValidInput();
     
     public static void main(String[] args) { 
+        
         ArrayList<Log> logs = new ArrayList<>();
-       ///Users/prashnamshrestha/Downloads/watchtower_test_cases.txt
+        
+      // /Users/prashnamshrestha/Downloads/watchtower_test_cases.txt
         
         String filePath = input.getValidString("FilePath: "); // command line pass
         if (filePath == null) {
@@ -263,26 +265,59 @@ public class WatchTower {
     
     }
   
-   static boolean inspectDataBrute(IPaddress ipAddress) {
-        
+   
+
+    static boolean inspectDataBrute(IPaddress ipAddress) {
+
+        ArrayList<Log> logs = ipAddress.getIpAddressLogs();
+        int size = logs.size();
+
+        if (size < 5) {
+            return false;
+        }
+
+        int left = 0;
+        int right = 0;
+        int alert = 0;
         int failAttempt = 0;
-        
-        for (Log log: ipAddress.getIpAddressLogs()) {
-            
-            if (!log.isSuccess()) {
-                failAttempt ++;
-                
+
+        while (right < size) {
+
+            LocalDateTime leftTime = logs.get(left).getTime();
+            LocalDateTime rightTime = logs.get(right).getTime();
+
+            // If the window is bigger than 60 seconds,
+            // remove the leftmost log.
+            if (rightTime.isAfter(leftTime.plusSeconds(60))) {
+
+                if (!logs.get(left).isSuccess()) {
+                    failAttempt--;
+                }
+
+                left++;
+                continue;
             }
-             
-            
+
+            // Count the current right log if it failed.
+            if (!logs.get(right).isSuccess()) {
+                failAttempt++;
+            }
+
+            // Five or more failures inside the window.
+            if (failAttempt >= 5) {
+                alert++;
+                ipAddress.getWarnings().add(
+                    new BruteForceWarning(ipAddress, failAttempt)
+                );
+            }
+
+            // Move to the next log.
+            right++;
         }
-        if (failAttempt >= 5){
-            ipAddress.getWarnings().add(new BruteForceWarning(ipAddress, failAttempt));
-            
-            return true;
-        }
-        return false;
+
+        return alert > 0;
     }
+
    
 
     
