@@ -1,3 +1,4 @@
+
 package com.mycompany.watchtower;
 
 import java.io.IOException;
@@ -11,6 +12,10 @@ import java.util.HashMap;
 import java.time.LocalDateTime;
 
 public class WatchTowerTest {
+
+    LogParser logParser = new LogParser();
+    LogLoader logLoader = new LogLoader();
+    ThreadDetectionEngine detectionEngine = new ThreadDetectionEngine();
 
     // Test whether parseData correctly groups logs by IP address
     @Test
@@ -26,7 +31,7 @@ public class WatchTowerTest {
         ArrayList<Log> logs = new ArrayList<>();
         logs.add(testLog);
 
-        HashMap<String, IPaddress> data = WatchTower.parseData(logs);
+        HashMap<String, IPaddress> data = logParser.parseData(logs);
 
         assertEquals(1, data.size());
         assertTrue(data.containsKey("199.999.999"));
@@ -50,16 +55,15 @@ public class WatchTowerTest {
             ));
         }
 
-        boolean result = WatchTower.inspectDataBrute(testIP);
+        detectionEngine.inspectDataBrute(testIP);
 
-        assertFalse(result);
         assertEquals(0, testIP.getWarnings().size());
     }
 
 
-    // Five consecutive failures should trigger one alert
+    // Five consecutive failures should not trigger an alert under the 10-failure threshold
     @Test
-    void fiveFailuresTriggerOneAlert() {
+    void fiveFailuresDoNotTriggerAlert() {
 
         IPaddress testIP = new IPaddress("199.999.911");
 
@@ -72,19 +76,13 @@ public class WatchTowerTest {
             ));
         }
 
-        boolean result = WatchTower.inspectDataBrute(testIP);
+        detectionEngine.inspectDataBrute(testIP);
 
-        assertTrue(result);
-        assertEquals(1, testIP.getWarnings().size());
-
-        BruteForceWarning warning =
-            (BruteForceWarning) testIP.getWarnings().get(0);
-
-        assertEquals(5, warning.getFailedAttempts());
+        assertEquals(0, testIP.getWarnings().size());
     }
 
 
-    // Twenty consecutive failures should still trigger only one alert
+    // Twenty failures inside a 10-minute window should trigger one alert
     @Test
     void twentyFailuresStillTriggerOneAlert() {
 
@@ -93,7 +91,7 @@ public class WatchTowerTest {
         for (int i = 0; i < 20; i++) {
             testIP.addLog(new Log(
                 LocalDateTime.parse(String.format(
-                    "2008-01-10T00:%02d:00", i
+                    "2008-01-10T00:00:%02d", i
                 )),
                 "199.999.922",
                 "admintest",
@@ -101,9 +99,8 @@ public class WatchTowerTest {
             ));
         }
 
-        boolean result = WatchTower.inspectDataBrute(testIP);
+        detectionEngine.inspectDataBrute(testIP);
 
-        assertTrue(result);
         assertEquals(1, testIP.getWarnings().size());
 
         BruteForceWarning warning =
@@ -113,9 +110,32 @@ public class WatchTowerTest {
     }
 
 
-    // T4: 3 failures, 1 success, 2 failures for one IP -> 1 alert, count 5
+    // Twenty failures spaced 10 minutes apart should trigger a sustained alert
     @Test
-    void threeFailuresOneSuccessTwoFailuresTriggerOneAlert() {
+    void twentyFailuresSpacedTenMinutesApartTriggerSustainedAlert() {
+
+        IPaddress testIP = new IPaddress("199.999.923");
+
+        for (int i = 0; i < 20; i++) {
+            testIP.addLog(new Log(
+                LocalDateTime.parse(String.format(
+                    "2008-01-10T00:%02d:00", i * 10 % 60
+                )).plusHours(i * 10 / 60),
+                "199.999.923",
+                "admintest",
+                false
+            ));
+        }
+
+        detectionEngine.inspectDataBrute(testIP);
+
+        assertEquals(1, testIP.getWarnings().size());
+    }
+
+
+    // T4: 3 failures, 1 success, 2 failures for one IP -> no alert under 10 threshold
+    @Test
+    void threeFailuresOneSuccessTwoFailuresDoNotTriggerAlert() {
 
         IPaddress testIP = new IPaddress("199.999.944");
 
@@ -126,21 +146,15 @@ public class WatchTowerTest {
         testIP.addLog(new Log(LocalDateTime.parse("2008-01-10T00:00:05"), "199.999.944", "admin", false));
         testIP.addLog(new Log(LocalDateTime.parse("2008-01-10T00:00:06"), "199.999.944", "admin", false));
 
-        boolean result = WatchTower.inspectDataBrute(testIP);
+        detectionEngine.inspectDataBrute(testIP);
 
-        assertTrue(result);
-        assertEquals(1, testIP.getWarnings().size());
-
-        BruteForceWarning warning =
-            (BruteForceWarning) testIP.getWarnings().get(0);
-
-        assertEquals(5, warning.getFailedAttempts());
+        assertEquals(0, testIP.getWarnings().size());
     }
 
 
-    // T5: 5 failures on five different usernames, one IP -> 1 alert, count 5
+    // T5: 5 failures on five different usernames, one IP -> no alert under 10 threshold
     @Test
-    void fiveFailuresAcrossFiveUsernamesTriggerOneAlert() {
+    void fiveFailuresAcrossFiveUsernamesDoNotTriggerAlert() {
 
         IPaddress testIP = new IPaddress("199.999.955");
         String[] users = {"root", "admin", "guest", "test", "ubuntu"};
@@ -154,15 +168,9 @@ public class WatchTowerTest {
             ));
         }
 
-        boolean result = WatchTower.inspectDataBrute(testIP);
+        detectionEngine.inspectDataBrute(testIP);
 
-        assertTrue(result);
-        assertEquals(1, testIP.getWarnings().size());
-
-        BruteForceWarning warning =
-            (BruteForceWarning) testIP.getWarnings().get(0);
-
-        assertEquals(5, warning.getFailedAttempts());
+        assertEquals(0, testIP.getWarnings().size());
     }
 
 
@@ -181,9 +189,8 @@ public class WatchTowerTest {
             ));
         }
 
-        boolean result = WatchTower.inspectDataBrute(testIP);
+        detectionEngine.inspectDataBrute(testIP);
 
-        assertFalse(result);
         assertEquals(0, testIP.getWarnings().size());
     }
 
@@ -203,21 +210,20 @@ public class WatchTowerTest {
             ));
         }
 
-        HashMap<String, IPaddress> data = WatchTower.parseData(logs);
+        HashMap<String, IPaddress> data = logParser.parseData(logs);
 
         for (IPaddress testIP : data.values()) {
 
-            boolean result = WatchTower.inspectDataBrute(testIP);
+            detectionEngine.inspectDataBrute(testIP);
 
-            assertFalse(result);
             assertEquals(0, testIP.getWarnings().size());
         }
     }
 
 
-    // T7: 2 IPs with 5 failures each, lines mixed together -> 2 alerts
+    // T7: 2 IPs with 5 failures each, lines mixed together -> no alerts under 10 threshold
     @Test
-    void twoIPsWithFiveFailuresMixedTriggerTwoAlerts() {
+    void twoIPsWithFiveFailuresMixedDoNotTriggerAlerts() {
 
         ArrayList<Log> logs = new ArrayList<>();
         String ipA = "199.999.966";
@@ -238,21 +244,24 @@ public class WatchTowerTest {
             ));
         }
 
-        HashMap<String, IPaddress> data = WatchTower.parseData(logs);
+        HashMap<String, IPaddress> data = logParser.parseData(logs);
 
         assertEquals(2, data.size());
 
         int alerts = 0;
         for (IPaddress ip : data.values()) {
-            if (WatchTower.inspectDataBrute(ip)) {
-                alerts++;
-                assertEquals(1, ip.getWarnings().size());
-                BruteForceWarning warning = (BruteForceWarning) ip.getWarnings().get(0);
-                assertEquals(5, warning.getFailedAttempts());
-            }
+            detectionEngine.inspectDataBrute(ip);
+            alerts += ip.getWarnings().size();
         }
 
-        assertEquals(2, alerts);
+        assertEquals(0, alerts);
+    }
+
+
+    // Null IPaddress should safely return without throwing
+    @Test
+    void nullIpAddressDoesNotThrow() {
+        assertDoesNotThrow(() -> detectionEngine.inspectDataBrute(null));
     }
 
 
@@ -262,7 +271,7 @@ public class WatchTowerTest {
 
         ArrayList<Log> logs = new ArrayList<>();
 
-        HashMap<String, IPaddress> data = WatchTower.parseData(logs);
+        HashMap<String, IPaddress> data = logParser.parseData(logs);
 
         assertEquals(0, data.size());
     }
@@ -274,7 +283,7 @@ public class WatchTowerTest {
         Path emptyFile = Files.createFile(tempDir.resolve("empty.txt"));
         ArrayList<Log> logs = new ArrayList<>();
 
-        LoadLogReturn feedback = WatchTower.loadLogs(emptyFile.toString(), logs, '|');
+        LoadLogReturn feedback = logLoader.loadLogs(emptyFile.toString(), logs, '|');
 
         assertEquals(LoadLogReturn.EMPTY, feedback);
         assertEquals(0, logs.size());

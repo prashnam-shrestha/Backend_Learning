@@ -53,4 +53,8 @@ public class IPaddress {
     public void addLog(Log log) { 
         this.getIpAddressLogs().add(log);
     }
+    
+    public void addWarning(Warning warning) { 
+        this.warnings.add(warning);
+    }
 }

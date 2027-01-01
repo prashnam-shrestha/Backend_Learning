@@ -1,8 +1,11 @@
-
 package com.mycompany.watchtower;
 
 import java.time.*;
 import java.time.format.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 
 public class LogParser {
 
@@ -73,7 +76,7 @@ public class LogParser {
         int sizeParts = parts.length;
 
         if (sizeParts != 4) {
-            throw new MalformedLogException("Invalid IPaddress");
+            throw new MalformedLogException("Invalid IP address");
         }
 
         for (int i = 0; i < sizeParts; i++) {
@@ -83,11 +86,11 @@ public class LogParser {
             try {
                 number = Integer.parseInt(parts[i]);
             } catch (NumberFormatException e) {
-                throw new MalformedLogException("Invalid IPaddress");
+                throw new MalformedLogException("Invalid IP address");
             }
 
             if (number < 0 || number > 255) {
-                throw new MalformedLogException("Invalid IPaddress");
+                throw new MalformedLogException("Invalid IP address");
             }
         }
 
@@ -98,5 +101,32 @@ public class LogParser {
 
         // Return the validated log
         return new Log(actualDateTime, IP, user, success);
+    }
+    
+    
+    
+    public HashMap<String, IPaddress> parseData(ArrayList<Log> logs) {
+        
+        // Has all unique ip address
+        Set<String> ips= new HashSet<>();
+        
+        HashMap<String, IPaddress> ipAddress = new HashMap<>();
+        
+        
+        // Add all unique IP ADDRESSES (string)
+        for (Log log: logs) {
+            ips.add(log.getIP());
+        }
+        
+        // MAKE EMPTY IP ADDRESS (object) FOR EACH IP ADDRESS (string)
+        for (String ip: ips) {
+            ipAddress.put(ip, new IPaddress(ip));
+        }
+        
+        for (Log log: logs) {
+            ipAddress.get(log.getIP()).addLog(log);
+        }
+        
+        return ipAddress;
     }
 }

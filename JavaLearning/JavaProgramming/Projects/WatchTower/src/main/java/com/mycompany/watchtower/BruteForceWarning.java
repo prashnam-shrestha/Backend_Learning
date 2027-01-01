@@ -11,13 +11,17 @@ package com.mycompany.watchtower;
 import java.util.ArrayList;
 public class BruteForceWarning extends Warning {
     
+    private ArrayList<Log> failedLogs;
     private IPaddress ipAddress;
     private int failedAttempts;
+    private BruteType type;
     
     
-    BruteForceWarning(IPaddress ipAddress, int failedAttempts) {
+    BruteForceWarning(IPaddress ipAddress, int failedAttempts, ArrayList<Log> failedLogs, BruteType type) {
         this.ipAddress = ipAddress;
         this.failedAttempts = failedAttempts;
+        this.failedLogs = failedLogs;
+        this.type = type;
     }
 
     public IPaddress getIpAddress() {
@@ -35,6 +39,19 @@ public class BruteForceWarning extends Warning {
     public void setFailedAttempts(int failedAttempts) {
         this.failedAttempts = failedAttempts;
     }
+
+    public ArrayList<Log> getFailedLogs() {
+        return failedLogs;
+    }
+
+    public void setFailedLogs(ArrayList<Log> failedLogs) {
+        this.failedLogs = failedLogs;
+    }
+    
+    public BruteType getType() {
+        return type;
+    }   
+    
     
     
     
@@ -48,4 +65,6 @@ public class BruteForceWarning extends Warning {
                             "Severity: HIGH", this.getIpAddress().getIP(), this.getFailedAttempts());
 
     }
+    
+    
 }

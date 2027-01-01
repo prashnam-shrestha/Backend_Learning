@@ -14,14 +14,13 @@ import java.util.InputMismatchException;
 
 public class GetValidInput {
     
-    
+    private final Scanner sc = new Scanner(System.in);
     GetValidInput() {
         
     }
     
     int getValidInt(String text, int min, int max) {
         
-        Scanner sc = new Scanner(System.in);
         int run = 0;
         while (run < 3) {
             
@@ -59,7 +58,6 @@ public class GetValidInput {
     
     double getValidDouble(String text, double min, double max) {
 
-        Scanner sc = new Scanner(System.in);
         int run = 0;
 
         while (run < 3) {
@@ -89,7 +87,6 @@ public class GetValidInput {
     
     String getValidString(String text) {
 
-        Scanner sc = new Scanner(System.in);
         int run = 0;
 
         while (run < 3) {
@@ -109,7 +106,6 @@ public class GetValidInput {
     
     boolean getValidBoolean(String text) {
 
-        Scanner sc = new Scanner(System.in);
         int run = 0;
 
         while (run < 3) {
@@ -132,7 +128,7 @@ public class GetValidInput {
     }
     
     char getValidChar(String text) {
-        Scanner sc = new Scanner(System.in);
+        
         int run = 0;
 
     while (run < 3) {
