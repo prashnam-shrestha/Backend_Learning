@@ -1,3 +1,4 @@
+
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  */
@@ -13,7 +14,7 @@ import java.util.*;
 import java.util.logging.*;
 
 public class WatchTower {
-    
+
     public static final Logger LOGGER = Logger.getLogger(WatchTower.class.getName());
 
     public static GetValidInput input = new GetValidInput();
@@ -22,80 +23,68 @@ public class WatchTower {
     static int linesRead = 0;
     static int linesAccepted = 0;
     static HashMap<Integer, String> linesRejected = new HashMap<>();
-    
-    public static void main(String[] args) { 
-        
+
+    public static void main(String[] args) {
+
         LogLoader logLoader = new LogLoader();
         LogParser logParser = new LogParser();
         ThreadDetectionEngine engine = new ThreadDetectionEngine();
         ArrayList<Log> logs = new ArrayList<>();
-        
-      // /Users/prashnamshrestha/Downloads/watchtower_test_cases.txt
-        
-        String filePath = input.getValidString("FilePath: "); // command line pass
+
+        String filePath = input.getValidString("FilePath: ");
+
         if (filePath == null) {
             LOGGER.severe("File access failed. Unable to open file.");
             return;
         }
+
         char seperatedBy = input.getValidChar("Separated by?: ");
-        
+
         LOGGER.info("WatchTower initialized successfully.");
-        
+
         try {
-           Thread.sleep(1000); 
-        }
-        catch (InterruptedException e) {
+            Thread.sleep(1000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
             LOGGER.severe("Thread execution interrupted.");
+            return;
         }
-        
+
         LoadLogReturn feedback = logLoader.loadLogs(filePath, logs, seperatedBy);
-        
-        if (feedback == LoadLogReturn.NOT_FOUND) {
+
+        if (feedback == LoadLogReturn.NOT_FOUND || feedback == LoadLogReturn.FINALERROR) {
             return;
         }
-        if (feedback == LoadLogReturn.FINALERROR) {
-            return;
-        }
+
         LOGGER.info("Reading input file...");
-        
+
         try {
             System.out.print("■■");
+
             for (int i = 0; i < 4; i++) {
                 Thread.sleep(1000);
                 System.out.print("■■");
-
             }
+
             System.out.print(" 100%\n");
 
-         }
-         catch (InterruptedException e) {
-             LOGGER.severe("Thread execution interrupted.");;
-         }
-       
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            LOGGER.severe("Thread execution interrupted.");
+            return;
+        }
 
-        logs.sort(Comparator.comparing(Log::getTime)); // Sort the data by date;
+        logs.sort(Comparator.comparing(Log::getTime));
 
-        HashMap<String, IPaddress> data = logParser.parseData(logs);  // Parse data
-        
-        
-        for (IPaddress ipAddress: data.values()) { // Inspect data
+        HashMap<String, IPaddress> data = logParser.parseData(logs);
+
+        for (IPaddress ipAddress : data.values()) {
             engine.inspectDataBrute(ipAddress);
             engine.inspectDataMultiple(ipAddress);
             engine.inspectDataSuspicious(ipAddress);
         }
-        
-        
-        new ReportPrinter().print(data, linesRead, linesAccepted, linesRejected); // Display report
-        
-        // GENERATE .TXT file for REPORT
-        
-        
-        
-        
-    }
-    
 
-   
-         
-        
+        // Generate and export security report
+        new ReportPrinter().print(data, linesRead, linesAccepted, linesRejected);
+    }
 }

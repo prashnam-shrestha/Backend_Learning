@@ -71,6 +71,7 @@ public class ThreadDetectionEngine {
 
     
     }
+    
   
     public boolean inspectWindowMultiple(ArrayList<Log> logs, IPaddress ipAddress, MultipleType  type) {
         

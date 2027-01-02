@@ -103,8 +103,6 @@ public class LogParser {
         return new Log(actualDateTime, IP, user, success);
     }
     
-    
-    
     public HashMap<String, IPaddress> parseData(ArrayList<Log> logs) {
         
         // Has all unique ip address
